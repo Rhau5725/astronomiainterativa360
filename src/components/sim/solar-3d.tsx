@@ -2,10 +2,13 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { DoubleSide, type Group, type Mesh } from "three";
+import {
+  AdditiveBlending, BackSide, CanvasTexture, DoubleSide, RingGeometry, SRGBColorSpace, TextureLoader, Vector3,
+  type Group, type Mesh,
+} from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { displayOrbit, displayRadius, orbitAngle, PLANETS, type Planet } from "@/lib/astro/bodies";
-import { makeTexture } from "./solar-textures";
+import { mapUrl } from "@/lib/astro/textures";
 
 export type CameraApi = { zoom: (factor: number) => void; rotate: (radians: number) => void };
 export type SceneProps = {
@@ -14,10 +17,81 @@ export type SceneProps = {
   onSelect: (id: string) => void; onLost: () => void;
 };
 
-function useTexture(id: string) {
-  const texture = useMemo(() => makeTexture(id), [id]);
+function useMap(url: string) {
+  const texture = useMemo(() => {
+    const t = new TextureLoader().load(url);
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }, [url]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
+}
+
+/** Anel com a textura aplicada do raio interno para o externo. */
+function SaturnRing({ radius }: { radius: number }) {
+  const map = useMap("/textures/saturno-anel.png");
+  const geometry = useMemo(() => {
+    const inner = radius * 1.2;
+    const outer = radius * 2.3;
+    const g = new RingGeometry(inner, outer, 96);
+    const position = g.attributes.position;
+    const v = new Vector3();
+    for (let i = 0; i < position.count; i++) {
+      v.fromBufferAttribute(position, i);
+      g.attributes.uv.setXY(i, (v.length() - inner) / (outer - inner), 0.5);
+    }
+    return g;
+  }, [radius]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]}>
+      <meshBasicMaterial map={map} side={DoubleSide} transparent depthWrite={false} />
+    </mesh>
+  );
+}
+
+function SunGlow() {
+  const map = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext("2d")!;
+    const g = ctx.createRadialGradient(128, 128, 50, 128, 128, 128);
+    g.addColorStop(0, "rgba(255,190,80,0.85)");
+    g.addColorStop(0.35, "rgba(255,130,30,0.28)");
+    g.addColorStop(1, "rgba(255,100,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    return new CanvasTexture(canvas);
+  }, []);
+  useEffect(() => () => map.dispose(), [map]);
+  return (
+    <sprite scale={[6.5, 6.5, 1]} raycast={() => null}>
+      <spriteMaterial map={map} blending={AdditiveBlending} depthWrite={false} />
+    </sprite>
+  );
+}
+
+/** Estrelas de fundo apenas decorativas: não representam o céu real. */
+function Backdrop() {
+  const positions = useMemo(() => {
+    let seed = 42;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const data = new Float32Array(500 * 3);
+    for (let i = 0; i < 500; i++) {
+      const y = rand() * 2 - 1;
+      const a = rand() * Math.PI * 2;
+      const r = Math.sqrt(1 - y * y);
+      data.set([200 * r * Math.cos(a), 200 * y, 200 * r * Math.sin(a)], i * 3);
+    }
+    return data;
+  }, []);
+  return (
+    <points raycast={() => null}>
+      <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry>
+      <pointsMaterial size={1.3} sizeAttenuation={false} color="#9aa6c4" />
+    </points>
+  );
 }
 
 function Controls({ single, selected, apiRef }: Pick<SceneProps, "single" | "selected" | "apiRef">) {
@@ -63,7 +137,7 @@ function Controls({ single, selected, apiRef }: Pick<SceneProps, "single" | "sel
 }
 
 function PlanetMesh({ planet, index, props }: { planet: Planet; index: number; props: SceneProps }) {
-  const texture = useTexture(planet.id);
+  const texture = useMap(mapUrl(planet.id));
   const group = useRef<Group>(null);
   const mesh = useRef<Mesh>(null);
   const radius = displayRadius(planet.diameterKm);
@@ -87,13 +161,14 @@ function PlanetMesh({ planet, index, props }: { planet: Planet; index: number; p
     <group ref={group}>
       <group rotation={[0, 0, (-planet.tiltDeg * Math.PI) / 180]}>
         <mesh ref={mesh}>
-          <sphereGeometry args={[radius, single ? 64 : 32, single ? 64 : 24]} />
+          <sphereGeometry args={[radius, single ? 96 : 40, single ? 64 : 28]} />
           <meshStandardMaterial map={texture} roughness={1} />
         </mesh>
-        {planet.id === "saturno" && (
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[radius * 1.25, radius * 2.25, 64]} />
-            <meshBasicMaterial color="#bfae85" side={DoubleSide} transparent opacity={0.7} />
+        {planet.id === "saturno" && <SaturnRing radius={radius} />}
+        {(planet.id === "terra" || planet.id === "venus") && (
+          <mesh scale={1.035} raycast={() => null}>
+            <sphereGeometry args={[radius, 48, 32]} />
+            <meshBasicMaterial color={planet.id === "terra" ? "#4aa8ff" : "#e8c98f"} side={BackSide} transparent opacity={0.28} blending={AdditiveBlending} depthWrite={false} />
           </mesh>
         )}
       </group>
@@ -115,20 +190,22 @@ function PlanetMesh({ planet, index, props }: { planet: Planet; index: number; p
 }
 
 function Scene(props: SceneProps) {
-  const sun = useTexture("sol");
+  const sun = useMap(mapUrl("sol"));
   const { playing, speed, daysRef, single, selected } = props;
   useFrame((_, delta) => { if (playing) daysRef.current += Math.min(delta, 0.1) * speed; }, -1);
   return (
     <>
       <Controls single={single} selected={selected} apiRef={props.apiRef} />
+      <Backdrop />
       <ambientLight intensity={single ? 0.35 : 0.5} />
       {single
         ? <directionalLight position={[-5, 2, 4]} intensity={2.4} />
         : <pointLight position={[0, 0, 0]} intensity={2.6} decay={0} />}
       {!single && (
         <>
+          <SunGlow />
           <mesh>
-            <sphereGeometry args={[1.5, 48, 32]} />
+            <sphereGeometry args={[1.5, 64, 48]} />
             <meshBasicMaterial map={sun} />
           </mesh>
           {PLANETS.map((p) => (
@@ -146,7 +223,7 @@ function Scene(props: SceneProps) {
 
 export default function Solar3D(props: SceneProps) {
   return (
-    <Canvas dpr={[1, 1.5]} camera={{ fov: 45, near: 0.05, far: 500, position: [0, 20, 28] }}
+    <Canvas dpr={[1, 2]} camera={{ fov: 45, near: 0.05, far: 500, position: [0, 20, 28] }}
       gl={{ antialias: true, powerPreference: "low-power" }}
       // ao desmontar, o próprio R3F descarta o contexto: só é falha se o canvas ainda estiver na tela
       onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", () => { if (gl.domElement.isConnected) props.onLost(); })}>

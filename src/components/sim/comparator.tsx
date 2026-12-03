@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { body, BODIES, logPosition, type SizedBody } from "@/lib/astro/compare";
 import { num, sig } from "@/lib/astro/format";
+import { discUrl, TEXTURE_CREDIT } from "@/lib/astro/textures";
 import { Panel, Sources } from "./ui";
 
 function Picker({ label, value, onChange }: { label: string; value: string; onChange: (id: string) => void }) {
@@ -17,6 +18,20 @@ function Picker({ label, value, onChange }: { label: string; value: string; onCh
         {BODIES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
       </select>
     </div>
+  );
+}
+
+const MAPPED = new Set(["lua", "sol", "mercurio", "venus", "terra", "marte", "jupiter", "saturno", "urano", "netuno"]);
+
+/** Planetas, Lua e Sol usam mapas; as demais estrelas, um disco com bordas escurecidas (ilustrativo). */
+function Sphere({ body: item, cx, cy, r }: { body: SizedBody; cx: number; cy: number; r: number }) {
+  const id = useId();
+  if (MAPPED.has(item.id)) return <image href={discUrl(item.id)} x={cx - r} y={cy - r} width={2 * r} height={2 * r} />;
+  return (
+    <>
+      <radialGradient id={id}><stop offset="0" stopColor="#fff" /><stop offset="0.45" stopColor={item.color} /><stop offset="1" stopColor={item.color} stopOpacity="0.7" /></radialGradient>
+      <circle cx={cx} cy={cy} r={r} fill={`url(#${id})`} />
+    </>
   );
 }
 
@@ -50,8 +65,8 @@ export function Comparator() {
           )}
         </p>
         <svg viewBox="0 0 360 290" className="mx-auto w-full max-w-xl" role="img" aria-label={`${small.name} e ${large.name} na mesma escala`}>
-          <circle cx="215" cy="140" r={R} fill={large.color} />
-          <circle cx="40" cy={140 + R - r} r={r} fill={small.color} />
+          <Sphere body={large} cx={215} cy={140} r={R} />
+          <Sphere body={small} cx={40} cy={140 + R - r} r={r} />
           {r < 3 && <><circle cx="40" cy={140 + R - r} r="12" fill="none" stroke="#38bdf8" /><text x="40" y={140 + R - 20} textAnchor="middle" fontSize="12" fill="#38bdf8">aqui</text></>}
           <g fill="#94a3b8" fontSize="13" textAnchor="middle"><text x="40" y="286">{small.name}</text><text x="215" y="286">{large.name}</text></g>
         </svg>
@@ -94,12 +109,13 @@ export function Comparator() {
       <Sources
         notes={[
           "Valores com “≈” são aproximados: diâmetros de estrelas dependem do método de medida e da distância adotada.",
-          "Cores ilustrativas.",
+          "Aparência ilustrativa. Saturno é mostrado sem os anéis; o Sol, em cores realçadas.",
           "Raio solar adotado: 695.700 km (valor nominal da IAU).",
         ]}
         links={[
           ["NASA — Planetary Fact Sheet", "https://nssdc.gsfc.nasa.gov/planetary/factsheet/"],
           ["IAU 2015 — constantes nominais", "https://arxiv.org/abs/1510.07674"],
+          TEXTURE_CREDIT,
           ["Betelgeuse: medidas publicadas", "https://en.wikipedia.org/wiki/Betelgeuse"],
         ]}
       />

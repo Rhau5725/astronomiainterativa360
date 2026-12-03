@@ -29,7 +29,7 @@ export function phaseIndex(age: number): number {
   return Math.floor(a / QUARTER) * 2 + 1;
 }
 
-/** Contorno da parte iluminada. No Hemisfério Sul a imagem aparece espelhada em relação ao Norte. */
+/** Geometria da parte iluminada (usada nos testes de orientação). No Hemisfério Sul a imagem aparece espelhada em relação ao Norte. */
 export function litPath(age: number, r: number, south: boolean) {
   const c = Math.cos(phaseAngle(age));
   const rx = Math.abs(c) * r;

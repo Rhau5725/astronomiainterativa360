@@ -12,6 +12,7 @@ O progresso fica no navegador do visitante. A versão com login e Supabase está
 ## Estado atual
 
 Prontos: Sistema Solar, fases da Lua, eclipses e comparador de tamanhos.
+Texturas: Solar System Scope (CC BY 4.0). O crédito é obrigatório; ver `public/textures/CREDITOS.md`.
 Pendentes: outros 9 simuladores, quizzes, trilha, conquistas, favoritos e revisão científica final.
 
 ## Rodar

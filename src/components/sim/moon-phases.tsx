@@ -5,29 +5,21 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { num } from "@/lib/astro/format";
-import { illumination, litPath, normalizeAge, phaseAngle, phaseIndex, PHASES, SYNODIC_DAYS } from "@/lib/astro/moon";
+import { illumination, normalizeAge, phaseAngle, phaseIndex, PHASES, SYNODIC_DAYS } from "@/lib/astro/moon";
+import { discUrl, TEXTURE_CREDIT } from "@/lib/astro/textures";
+import { MoonDisc } from "./moon-disc";
 import { Chips, Panel, PlayButton, Slider, Sources, usePlayback, useTicker } from "./ui";
-
-function MoonDisc({ age, south, className, label }: { age: number; south: boolean; className?: string; label: string }) {
-  const { d, litOnRight } = litPath(age, 90, south);
-  return (
-    <svg viewBox="-100 -100 200 200" className={className} role="img" aria-label={label}>
-      <circle r="90" fill="#1d2338" />
-      <path d={d} fill="#e5e7eb" transform={litOnRight ? undefined : "scale(-1 1)"} />
-      <circle r="90" fill="none" stroke="#475069" />
-    </svg>
-  );
-}
 
 function OrbitDiagram({ age }: { age: number }) {
   const a = phaseAngle(age);
   // Visto de cima do polo norte: Sol à esquerda, Lua em sentido anti-horário.
   const x = 200 - 100 * Math.cos(a);
   const y = 130 + 100 * Math.sin(a);
-  const halfLit = (cx: number, cy: number, r: number, lit: string) => (
+  // metade voltada para longe do Sol fica na sombra
+  const halfLit = (cx: number, cy: number, r: number, id: string) => (
     <>
-      <circle cx={cx} cy={cy} r={r} fill="#232a42" />
-      <path d={`M ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx} ${cy + r} Z`} fill={lit} />
+      <image href={discUrl(id)} x={cx - r} y={cy - r} width={2 * r} height={2 * r} />
+      <path d={`M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} Z`} fill="#02040a" opacity="0.8" />
     </>
   );
   return (
@@ -37,10 +29,10 @@ function OrbitDiagram({ age }: { age: number }) {
       ))}
       <text x="8" y="40" fill="#fbbf24" fontSize="13">Luz do Sol</text>
       <circle cx="200" cy="130" r="100" fill="none" stroke="#374062" strokeDasharray="4 5" />
-      {halfLit(200, 130, 24, "#38bdf8")}
+      {halfLit(200, 130, 24, "terra")}
       <text x="200" y="172" fill="#94a3b8" fontSize="13" textAnchor="middle">Terra</text>
       <line x1="200" y1="130" x2={x} y2={y} stroke="#a78bfa" strokeDasharray="3 4" />
-      {halfLit(x, y, 13, "#e5e7eb")}
+      {halfLit(x, y, 14, "lua")}
     </svg>
   );
 }
@@ -61,7 +53,7 @@ export function MoonPhases() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="text-center">
           <h2 className="mb-2 text-sm text-muted">Como vemos da Terra</h2>
-          <MoonDisc age={age} south={south} className="mx-auto w-44 sm:w-56" label={`${phase.name}, ${lit}% iluminada`} />
+          <MoonDisc age={age} south={south} size={440} className="mx-auto size-52 sm:size-60" label={`${phase.name}, ${lit}% iluminada`} />
           <p className="mt-3 font-display text-xl font-semibold">{phase.name}</p>
           <p className="text-sm text-muted">{lit}% do disco iluminado · dia {num(age, 1)} do ciclo</p>
         </Card>
@@ -98,7 +90,7 @@ export function MoonPhases() {
             <li key={p.name}>
               <button type="button" aria-pressed={i === index} onClick={() => { setPlaying(false); setAge(day); }}
                 className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-line bg-card p-3 text-sm aria-pressed:border-primary-2">
-                <MoonDisc age={day} south={south} className="w-14" label="" />
+                <MoonDisc age={day} south={south} size={112} className="size-14" label="" />
                 {p.name}
               </button>
             </li>
@@ -115,9 +107,9 @@ export function MoonPhases() {
           "Modelo simplificado: órbita circular e ciclo médio de 29,53 dias. As datas reais das fases variam algumas horas.",
           "Este simulador não mostra a fase de uma data específica.",
           "A inclinação com que a Lua aparece no céu muda com o horário e a latitude; a orientação mostrada é a típica de latitudes médias.",
-          "Representação ilustrativa, fora de escala.",
+          "A superfície vem de um mapa baseado em dados da NASA; a iluminação é calculada. O diagrama está fora de escala.",
         ]}
-        links={[["NASA Science — Moon Phases", "https://science.nasa.gov/moon/moon-phases/"]]}
+        links={[["NASA Science — Moon Phases", "https://science.nasa.gov/moon/moon-phases/"], TEXTURE_CREDIT]}
       />
     </div>
   );

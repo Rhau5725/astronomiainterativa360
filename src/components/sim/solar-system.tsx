@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PLANETS } from "@/lib/astro/bodies";
 import { num, scientific, sig } from "@/lib/astro/format";
+import { TEXTURE_CREDIT } from "@/lib/astro/textures";
 import { Solar2D } from "./solar-2d";
 import type { CameraApi, SceneProps } from "./solar-3d";
 import { Chips, Panel, PlayButton, Slider, Sources, usePlayback } from "./ui";
@@ -126,12 +127,13 @@ export function SolarSystem() {
         notes={[
           "Valores numéricos arredondados, conforme a ficha da NASA.",
           "Órbitas simplificadas: circulares, no mesmo plano e com velocidade constante.",
-          "Texturas ilustrativas geradas por código, não são fotografias. Só o contorno dos continentes usa dados reais (Natural Earth, domínio público).",
+          "Mapas baseados em dados da NASA com cores ajustadas; não são fotografias do momento, e áreas não mapeadas podem ter relevo fictício. Vênus aparece com suas nuvens.",
+          "Brilho do Sol, halo atmosférico e estrelas de fundo são efeitos ilustrativos.",
         ]}
         links={[
           ["NASA — Planetary Fact Sheet", "https://nssdc.gsfc.nasa.gov/planetary/factsheet/"],
           ["NASA Science — Solar System", "https://science.nasa.gov/solar-system/"],
-          ["Natural Earth — termos de uso", "https://www.naturalearthdata.com/about/terms-of-use/"],
+          TEXTURE_CREDIT,
         ]}
       />
     </div>

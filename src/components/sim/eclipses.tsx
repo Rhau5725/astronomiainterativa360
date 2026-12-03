@@ -9,6 +9,7 @@ import {
   obscuration, PENUMBRA_KM, solarType, SUN_RADIUS_DEG, UMBRA_KM,
 } from "@/lib/astro/eclipse";
 import { num } from "@/lib/astro/format";
+import { discUrl, TEXTURE_CREDIT } from "@/lib/astro/textures";
 import { Chips, Panel, PlayButton, Slider, Sources, usePlayback, useTicker } from "./ui";
 
 type Kind = "solar" | "lunar";
@@ -59,9 +60,9 @@ function Alignment({ kind, offset, umbraReaches }: { kind: Kind; offset: number;
       aria-label={solar ? "Alinhamento Sol, Lua e Terra com as sombras da Lua" : "Alinhamento Sol, Terra e Lua com as sombras da Terra"}>
       <polygon fill="#64748b" opacity="0.25" points={`${caster.x},${caster.y - caster.r} ${end},${ray(1, -1)} ${end},${ray(-1, 1)} ${caster.x},${caster.y + caster.r}`} />
       <polygon fill="#000" opacity="0.8" points={`${caster.x},${caster.y - caster.r} ${umbraEnd},${caster.y - half(umbraEnd)} ${umbraEnd},${caster.y + half(umbraEnd)} ${caster.x},${caster.y + caster.r}`} />
-      <circle cx={sun.x} cy="100" r={sun.r} fill="#fbbf24" />
-      <circle cx={caster.x} cy={caster.y} r={caster.r} fill={solar ? "#b8bcc6" : "#3b82c4"} />
-      <circle cx={target.x} cy={targetY} r={target.r} fill={solar ? "#3b82c4" : "#b8bcc6"} opacity="0.92" />
+      <image href={discUrl("sol")} x={sun.x - sun.r} y={100 - sun.r} width={2 * sun.r} height={2 * sun.r} />
+      <image href={discUrl(solar ? "lua" : "terra")} x={caster.x - caster.r} y={caster.y - caster.r} width={2 * caster.r} height={2 * caster.r} />
+      <image href={discUrl(solar ? "terra" : "lua")} x={target.x - target.r} y={targetY - target.r} width={2 * target.r} height={2 * target.r} />
       <g fill="#94a3b8" fontSize="13" textAnchor="middle">
         <text x={sun.x} y="164">Sol</text>
         <text x={caster.x} y="164">{solar ? "Lua" : "Terra"}</text>
@@ -72,33 +73,62 @@ function Alignment({ kind, offset, umbraReaches }: { kind: Kind; offset: number;
   );
 }
 
+// Raios da coroa: formato ilustrativo, gerado uma vez.
+const STREAMERS = Array.from({ length: 90 }, (_, i) => {
+  const noise = (n: number) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
+  const angle = (i / 90) * Math.PI * 2;
+  const length = 68 + noise(i + 1) * 28 + 30 * Math.abs(Math.cos(angle)) ** 3;
+  return { x: Math.cos(angle) * length, y: Math.sin(angle) * length, width: 1 + noise(i + 7) * 4 };
+});
+
 function SolarView({ x, y, moon }: { x: number; y: number; moon: number }) {
+  const id = useId();
   const scale = 55 / SUN_RADIUS_DEG;
   const type = solarType(Math.hypot(x, y), moon);
+  const total = type === "total";
   return (
     <svg viewBox="-180 -110 360 220" className="w-full rounded-xl" role="img" aria-label={`Aparência do Sol: ${NAMES[type]}`}>
-      <rect x="-180" y="-110" width="360" height="220" fill={type === "total" ? "#05070f" : "#16254a"} />
-      {type === "total" && [92, 78, 66].map((r) => <circle key={r} r={r} fill="#e2e8f0" opacity="0.09" />)}
-      <circle r="55" fill="#fde047" />
-      <circle cx={x * scale} cy={-y * scale} r={moon * scale} fill="#05070f" />
+      <defs>
+        <radialGradient id={`${id}s`}><stop offset="0" stopColor="#fffdf2" /><stop offset="0.7" stopColor="#ffe9a3" /><stop offset="1" stopColor="#f59e0b" /></radialGradient>
+        <radialGradient id={`${id}g`}><stop offset="0.45" stopColor="#fff" stopOpacity="0.9" /><stop offset="0.62" stopColor="#dbe7ff" stopOpacity="0.3" /><stop offset="1" stopColor="#dbe7ff" stopOpacity="0" /></radialGradient>
+        <filter id={`${id}b`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" /></filter>
+      </defs>
+      <rect x="-180" y="-110" width="360" height="220" fill={total ? "#03050c" : "#0d1b3d"} />
+      {total ? (
+        <>
+          <g stroke="#e8efff" strokeOpacity="0.22" filter={`url(#${id}b)`}>
+            {STREAMERS.map((s, i) => <line key={i} x2={s.x} y2={s.y} strokeWidth={s.width} />)}
+          </g>
+          <circle r="115" fill={`url(#${id}g)`} />
+        </>
+      ) : <circle r="90" fill={`url(#${id}g)`} opacity="0.45" />}
+      <circle r="55" fill={`url(#${id}s)`} />
+      <circle cx={x * scale} cy={-y * scale} r={moon * scale} fill="#030408" />
     </svg>
   );
 }
 
 function LunarView({ x, y }: { x: number; y: number }) {
-  const clip = useId();
+  const id = useId();
   const s = 100 / PENUMBRA_KM;
   const r = MOON_RADIUS_KM * s;
   const type = lunarType(Math.hypot(x, y));
+  const cx = x * s;
+  const cy = -y * s;
   return (
-    <svg viewBox="-180 -110 360 220" className="w-full rounded-xl bg-[#05070f]" role="img" aria-label={`Aparência da Lua: eclipse ${NAMES[type]}`}>
-      <circle r={PENUMBRA_KM * s} fill="#94a3b8" opacity="0.14" />
-      <circle r={UMBRA_KM * s} fill="#7f1d1d" opacity="0.3" />
-      <circle r={UMBRA_KM * s} fill="none" stroke="#f87171" strokeDasharray="3 4" />
+    <svg viewBox="-180 -110 360 220" className="w-full rounded-xl bg-[#03050c]" role="img" aria-label={`Aparência da Lua: eclipse ${NAMES[type]}`}>
+      <defs>
+        <radialGradient id={`${id}p`}><stop offset={UMBRA_KM / PENUMBRA_KM} stopColor="#000" stopOpacity="0.7" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}u`} gradientUnits="userSpaceOnUse" r={UMBRA_KM * s}><stop offset="0" stopColor="#4a1408" /><stop offset="0.75" stopColor="#8a2f12" /><stop offset="1" stopColor="#a8603c" /></radialGradient>
+        <clipPath id={`${id}m`}><circle cx={cx} cy={cy} r={r} /></clipPath>
+      </defs>
+      <image href={discUrl("lua")} x={cx - r} y={cy - r} width={2 * r} height={2 * r} />
+      <g clipPath={`url(#${id}m)`} style={{ mixBlendMode: "multiply" }}>
+        <circle r={PENUMBRA_KM * s} fill={`url(#${id}p)`} />
+        <circle r={UMBRA_KM * s} fill={`url(#${id}u)`} />
+      </g>
+      <circle r={UMBRA_KM * s} fill="none" stroke="#f87171" strokeDasharray="3 4" opacity="0.7" />
       <circle r={PENUMBRA_KM * s} fill="none" stroke="#64748b" strokeDasharray="3 4" />
-      <clipPath id={clip}><circle cx={x * s} cy={-y * s} r={r} /></clipPath>
-      <circle cx={x * s} cy={-y * s} r={r} fill={type === "penumbral" ? "#c3c7d1" : "#e5e7eb"} />
-      <circle r={UMBRA_KM * s} fill="#7c2d12" opacity="0.92" clipPath={`url(#${clip})`} />
     </svg>
   );
 }
@@ -198,12 +228,14 @@ export function Eclipses() {
       <Sources
         notes={[
           "As vistas da Terra usam os tamanhos aparentes calculados para o Sol e a Lua; o esquema de alinhamento tem proporções exageradas.",
+          "As cores e o formato da coroa solar são ilustrativos; na realidade variam a cada eclipse.",
           "Sombras lunares calculadas na distância média da Lua, sem o pequeno alargamento causado pela atmosfera.",
           "O limite de 1,5° é aproximado. Este simulador não prevê datas de eclipses reais.",
         ]}
         links={[
           ["NASA Science — Eclipses", "https://science.nasa.gov/eclipses/"],
           ["NASA — Eclipse Safety", "https://science.nasa.gov/eclipses/safety/"],
+          TEXTURE_CREDIT,
         ]}
       />
     </div>
