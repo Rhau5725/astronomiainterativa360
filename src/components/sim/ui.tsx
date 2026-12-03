@@ -100,3 +100,30 @@ export function Sources({ links, notes }: { links: [string, string][]; notes: st
     </footer>
   );
 }
+
+export function Facts({ items }: { items: [string, React.ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {items.map(([label, value]) => (
+        <div key={label} className="rounded-xl border border-line bg-bg-2 p-3">
+          <dt className="text-xs text-muted">{label}</dt>
+          <dd className="mt-1 font-display font-semibold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Select({ label, value, onChange, options }: {
+  label: string; value: string; onChange: (v: string) => void; options: readonly (readonly [string, string])[];
+}) {
+  const id = useId();
+  return (
+    <div className="flex-1">
+      <label htmlFor={id} className="mb-1 block text-sm text-muted">{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="min-h-12 w-full rounded-xl border border-line bg-bg px-3 text-base">
+        {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+      </select>
+    </div>
+  );
+}

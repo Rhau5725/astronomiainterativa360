@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { num } from "@/lib/astro/format";
 import { illumination, normalizeAge, phaseAngle, phaseIndex, PHASES, SYNODIC_DAYS } from "@/lib/astro/moon";
 import { discUrl, TEXTURE_CREDIT } from "@/lib/astro/textures";
+import { mark } from "@/lib/store";
 import { MoonDisc } from "./moon-disc";
 import { Chips, Panel, PlayButton, Slider, Sources, usePlayback, useTicker } from "./ui";
 
@@ -88,7 +89,7 @@ export function MoonPhases() {
           const day = (i * SYNODIC_DAYS) / 8;
           return (
             <li key={p.name}>
-              <button type="button" aria-pressed={i === index} onClick={() => { setPlaying(false); setAge(day); }}
+              <button type="button" aria-pressed={i === index} onClick={() => { setPlaying(false); setAge(day); mark(`fase:${i}`); }}
                 className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-line bg-card p-3 text-sm aria-pressed:border-primary-2">
                 <MoonDisc age={day} south={south} size={112} className="size-14" label="" />
                 {p.name}

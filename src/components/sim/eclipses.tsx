@@ -10,6 +10,7 @@ import {
 } from "@/lib/astro/eclipse";
 import { num } from "@/lib/astro/format";
 import { discUrl, TEXTURE_CREDIT } from "@/lib/astro/textures";
+import { mark } from "@/lib/store";
 import { Chips, Panel, PlayButton, Slider, Sources, usePlayback, useTicker } from "./ui";
 
 type Kind = "solar" | "lunar";
@@ -183,7 +184,7 @@ export function Eclipses() {
 
   return (
     <div className="space-y-4">
-      <Chips label="Tipo de eclipse" value={preset} onChange={load}
+      <Chips label="Tipo de eclipse" value={preset} onChange={(id) => { load(id); mark(`eclipse:${PRESETS[id].kind}`); }}
         options={(Object.keys(PRESETS) as PresetId[]).map((id) => [id, PRESETS[id].label] as const)} />
 
       {solar && (

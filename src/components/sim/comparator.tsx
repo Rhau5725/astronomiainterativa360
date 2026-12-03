@@ -2,6 +2,7 @@
 
 import { ArrowLeftRight } from "lucide-react";
 import { useId, useState } from "react";
+import { FavoriteButton } from "@/components/app/favorite-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { body, BODIES, logPosition, type SizedBody } from "@/lib/astro/compare";
@@ -79,6 +80,7 @@ export function Comparator() {
       <div className="grid gap-4 md:grid-cols-2">
         {[first, second].map((item, i) => (
           <Panel key={`${item.id}-${i}`} title={item.name}>
+            <FavoriteButton id={`obj:${item.id}`} name={item.name} />
             <p className="text-sm text-muted">{item.kind}</p>
             <p>Diâmetro: <strong>{diameter(item)}</strong></p>
             <p className="text-sm text-muted">{item.note}</p>

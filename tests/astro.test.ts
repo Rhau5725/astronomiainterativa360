@@ -4,6 +4,15 @@ import { body, BODIES, logPosition } from "@/lib/astro/compare";
 import { lunarType, moonLatitude, moonRadiusDeg, obscuration, PENUMBRA_KM, solarType, UMBRA_KM } from "@/lib/astro/eclipse";
 import { illumination, litPath, PHASES, phaseIndex, SYNODIC_DAYS } from "@/lib/astro/moon";
 import { existsSync } from "node:fs";
+import { achievements, TRAIL } from "@/lib/achievements";
+import { clockRate, schwarzschildKm } from "@/lib/astro/blackhole";
+import { duration, LIGHT_KMS, TARGETS } from "@/lib/astro/distances";
+import { jumpHeight, weightN, WORLDS } from "@/lib/astro/gravity";
+import { circularKms, elements, escapeKms, trajectory } from "@/lib/astro/orbit";
+import { daylightHours, declination, season, sunDistance } from "@/lib/astro/seasons";
+import { center, CONSTELLATIONS, LINES, project, STARS } from "@/lib/astro/sky";
+import { fateFor } from "@/lib/astro/stellar";
+import { moonAge } from "@/lib/astro/today";
 import { TOOLS } from "@/lib/catalog";
 import { addVisit, parseVisits, summarize } from "@/lib/progress";
 
@@ -72,15 +81,20 @@ describe("comparador", () => {
 
 describe("progresso", () => {
   it("começa zerado", () => {
-    expect(summarize([], 0, [])).toEqual({ percent: 0, lastTool: null, lastHref: null, quizzes: 0, achievements: [] });
+    expect(summarize([])).toEqual({ percent: 0, explored: [], lastTool: null, lastHref: null, recent: [], unlocked: 0 });
+    expect(achievements([], []).every((a) => a.done === 0)).toBe(true);
   });
   it("usa a visita mais recente", () => {
     const result = summarize([
       { tool_slug: "eclipses", last_opened_at: "2026-01-02T00:00:00Z" },
       { tool_slug: "comparador", last_opened_at: "2026-01-01T00:00:00Z" },
-    ], 0, []);
+    ]);
     expect(result.lastHref).toBe("/simuladores/eclipses");
     expect(result.percent).toBe(15);
+    expect(result.unlocked).toBe(1);
+  });
+  it("a trilha cobre todas as ferramentas uma única vez", () => {
+    expect(TRAIL.flatMap((l) => l.slugs).sort()).toEqual(TOOLS.map((t) => t.slug).sort());
   });
 });
 
@@ -96,5 +110,73 @@ describe("progresso salvo no aparelho", () => {
 describe("catálogo", () => {
   it("só anuncia como disponível o que tem página", () => {
     for (const t of TOOLS.filter((t) => t.available)) expect(existsSync(`src/app/(app)/${t.section}/${t.slug}/page.tsx`), t.slug).toBe(true);
+  });
+});
+
+describe("gravidade e distâncias", () => {
+  it("calcula peso e salto", () => {
+    expect(weightN(70, 9.8)).toBeCloseTo(686);
+    expect(WORLDS).toHaveLength(9);
+    expect(jumpHeight(40, 1.6)).toBeCloseTo(245);
+  });
+  it("a luz do Sol leva cerca de 8 minutos", () => {
+    const sun = TARGETS.find((t) => t.id === "sol")!;
+    expect(sun.km / LIGHT_KMS).toBeCloseTo(499, 0);
+    expect(duration(499)).toBe("8,32 minutos");
+  });
+});
+
+describe("estações", () => {
+  it("solstícios, equinócios e hemisférios", () => {
+    expect(declination(172)).toBeCloseTo(23.44, 0);
+    expect(declination(355)).toBeCloseTo(-23.44, 0);
+    expect(daylightHours(-23.5, declination(80))).toBeCloseTo(12);
+    expect(daylightHours(-23.5, declination(355))).toBeGreaterThan(13);
+    expect(season(10, true)).toBe("Verão");
+    expect(season(10, false)).toBe("Inverno");
+    expect(sunDistance(3)).toBeLessThan(sunDistance(185));
+  });
+});
+
+describe("órbitas", () => {
+  const base = { mass: 1, r: 1, angle: 0 };
+  it("velocidades conhecidas", () => {
+    expect(circularKms(1, 1)).toBeCloseTo(29.8, 1);
+    expect(escapeKms(1, 1)).toBeCloseTo(42.1, 1);
+  });
+  it("classifica e integra de forma estável", () => {
+    expect(elements({ ...base, kms: circularKms(1, 1) }).kind).toBe("circular");
+    expect(elements({ ...base, kms: 36 }).kind).toBe("eliptica");
+    expect(elements({ ...base, kms: 45 }).kind).toBe("escape");
+    expect(elements({ ...base, kms: 5 }).kind).toBe("colisao");
+    const path = trajectory({ ...base, kms: circularKms(1, 1) });
+    for (const p of path) expect(Math.hypot(p.x, p.y)).toBeCloseTo(1, 2);
+    expect(path.at(-1)!.t).toBeCloseTo(1, 1);
+  });
+});
+
+describe("estrelas e buracos negros", () => {
+  it("o destino depende da massa", () => {
+    expect([0.05, 0.2, 1, 15, 40].map((m) => fateFor(m).id)).toEqual(["marrom", "vermelha", "branca", "neutrons", "buraco"]);
+  });
+  it("calcula o raio de Schwarzschild e o ritmo do relógio", () => {
+    expect(schwarzschildKm(10)).toBeCloseTo(29.5, 1);
+    expect(clockRate(2)).toBeCloseTo(Math.SQRT1_2);
+  });
+});
+
+describe("céu", () => {
+  it("tem dados das dez constelações e estrelas conhecidas", () => {
+    for (const c of CONSTELLATIONS) expect(LINES[c.id].length).toBeGreaterThan(0);
+    expect(center("Cru")[1]).toBeLessThan(-55);
+    expect(STARS.find((s) => s.name === "Sirius")!.dec).toBeCloseTo(-16.7, 0);
+    expect(project(100, -20, 100, -20, 5)).toEqual([-0, -0]);
+    expect(project(110, 0, 100, 0, 5)![0]).toBeLessThan(0);
+  });
+});
+
+describe("Lua de hoje", () => {
+  it("coincide com Lua Cheia conhecida (13/01/2025) com folga de um dia", () => {
+    expect(Math.abs(moonAge(Date.UTC(2025, 0, 13, 22, 27)) - 14.77)).toBeLessThan(1);
   });
 });

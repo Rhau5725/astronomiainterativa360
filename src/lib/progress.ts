@@ -1,24 +1,27 @@
-import { ACHIEVEMENTS, TOOLS } from "./catalog";
+import { achievements } from "./achievements";
+import { TOOLS } from "./catalog";
 
-export type Progress = { percent: number; lastTool: string | null; lastHref: string | null; quizzes: number; achievements: string[] };
+export type Progress = { percent: number; explored: string[]; lastTool: string | null; lastHref: string | null; recent: Visit[]; unlocked: number };
 export type Visit = { tool_slug: string; last_opened_at: string };
 
-export function summarize(visits: Visit[], quizzes: number, achievements: string[]): Progress {
-  const known = visits
+export function summarize(visits: Visit[], marks: string[] = []): Progress {
+  const recent = visits
     .filter((v) => TOOLS.some((t) => t.slug === v.tool_slug && t.available))
     .sort((a, b) => Date.parse(b.last_opened_at) - Date.parse(a.last_opened_at));
-  const last = TOOLS.find((t) => t.slug === known[0]?.tool_slug);
+  const explored = recent.map((v) => v.tool_slug);
+  const last = TOOLS.find((t) => t.slug === explored[0]);
   return {
-    percent: Math.round((known.length / TOOLS.length) * 100),
+    percent: Math.round((explored.length / TOOLS.length) * 100),
+    explored,
     lastTool: last?.name ?? null,
     lastHref: last ? `/${last.section}/${last.slug}` : null,
-    quizzes,
-    achievements: achievements.filter((a) => (ACHIEVEMENTS as readonly string[]).includes(a)),
+    recent,
+    unlocked: achievements(explored, marks).filter((a) => a.done >= a.total).length,
   };
 }
 
 // Sem login: o progresso fica no próprio aparelho.
-const KEY = "ai360-visitas";
+export const VISITS = "ai360-visitas";
 
 export function parseVisits(raw: string | null): Visit[] {
   try {
@@ -33,12 +36,8 @@ export function parseVisits(raw: string | null): Visit[] {
 export const addVisit = (visits: Visit[], slug: string, at: string): Visit[] =>
   [...visits.filter((v) => v.tool_slug !== slug), { tool_slug: slug, last_opened_at: at }];
 
-export function readStoredVisits() {
-  try { return localStorage.getItem(KEY); } catch { return null; }
-}
-
 export function saveVisit(slug: string) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(addVisit(parseVisits(readStoredVisits()), slug, new Date().toISOString())));
+    localStorage.setItem(VISITS, JSON.stringify(addVisit(parseVisits(localStorage.getItem(VISITS)), slug, new Date().toISOString())));
   } catch { /* armazenamento bloqueado: o site funciona sem salvar */ }
 }

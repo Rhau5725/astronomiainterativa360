@@ -24,3 +24,7 @@ npm run verify   # lint, tipos, testes e build
 ```
 
 Cada envio para a branch `main` publica na Vercel.
+
+## Dados de terceiros
+- Estrelas e linhas das constelações: d3-celestial (BSD-3-Clause), ver `src/lib/astro/SKY-DATA-LICENSE.txt`.
+- Imagens de galáxias: ver `public/galaxias/CREDITOS.md`.
