@@ -3,7 +3,9 @@ import { PLANETS } from "@/lib/astro/bodies";
 import { body, BODIES, logPosition } from "@/lib/astro/compare";
 import { lunarType, moonLatitude, moonRadiusDeg, obscuration, PENUMBRA_KM, solarType, UMBRA_KM } from "@/lib/astro/eclipse";
 import { illumination, litPath, PHASES, phaseIndex, SYNODIC_DAYS } from "@/lib/astro/moon";
-import { summarize } from "@/lib/progress";
+import { existsSync } from "node:fs";
+import { TOOLS } from "@/lib/catalog";
+import { addVisit, parseVisits, summarize } from "@/lib/progress";
 
 describe("planetas", () => {
   it("são oito, em ordem de distância, obedecendo à 3ª lei de Kepler", () => {
@@ -79,5 +81,20 @@ describe("progresso", () => {
     ], 0, []);
     expect(result.lastHref).toBe("/simuladores/eclipses");
     expect(result.percent).toBe(15);
+  });
+});
+
+describe("progresso salvo no aparelho", () => {
+  it("ignora conteúdo inválido", () => {
+    for (const raw of [null, "x", "{}", "[null,1]"]) expect(parseVisits(raw)).toEqual([]);
+  });
+  it("não duplica a ferramenta", () => {
+    expect(addVisit(addVisit([], "eclipses", "a"), "eclipses", "b")).toEqual([{ tool_slug: "eclipses", last_opened_at: "b" }]);
+  });
+});
+
+describe("catálogo", () => {
+  it("só anuncia como disponível o que tem página", () => {
+    for (const t of TOOLS.filter((t) => t.available)) expect(existsSync(`src/app/(app)/${t.section}/${t.slug}/page.tsx`), t.slug).toBe(true);
   });
 });

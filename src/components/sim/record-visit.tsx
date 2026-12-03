@@ -1,15 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { recordVisit } from "@/app/(app)/simuladores/actions";
+import { useEffect } from "react";
+import { saveVisit } from "@/lib/progress";
 
-/** Registra a visita só quando a página é de fato aberta (não no pré-carregamento de links). */
+/** Registra a visita só quando a página é de fato aberta. */
 export function RecordVisit({ slug }: { slug: string }) {
-  const done = useRef(false);
-  useEffect(() => {
-    if (done.current) return;
-    done.current = true;
-    recordVisit(slug).catch(() => { /* o registro nunca deve travar o simulador */ });
-  }, [slug]);
+  useEffect(() => saveVisit(slug), [slug]);
   return null;
 }

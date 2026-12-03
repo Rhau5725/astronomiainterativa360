@@ -1,12 +1,10 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
-import { requireAccess } from "@/lib/auth/session";
 import { TOOLS } from "@/lib/catalog";
 import { RecordVisit } from "./record-visit";
 
-export async function ToolPage({ slug, children }: { slug: string; children: React.ReactNode }) {
-  await requireAccess();
+export function ToolPage({ slug, children }: { slug: string; children: React.ReactNode }) {
   const tool = TOOLS.find((t) => t.slug === slug)!;
   return (
     <>

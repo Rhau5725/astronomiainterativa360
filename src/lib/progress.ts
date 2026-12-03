@@ -1,5 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { TOOLS } from "./catalog";
+import { ACHIEVEMENTS, TOOLS } from "./catalog";
 
 export type Progress = { percent: number; lastTool: string | null; lastHref: string | null; quizzes: number; achievements: string[] };
 export type Visit = { tool_slug: string; last_opened_at: string };
@@ -14,17 +13,32 @@ export function summarize(visits: Visit[], quizzes: number, achievements: string
     lastTool: last?.name ?? null,
     lastHref: last ? `/${last.section}/${last.slug}` : null,
     quizzes,
-    achievements,
+    achievements: achievements.filter((a) => (ACHIEVEMENTS as readonly string[]).includes(a)),
   };
 }
 
-export async function getProgress(supabase: SupabaseClient, userId: string): Promise<Progress> {
-  const [visits, quizzes, achievements] = await Promise.all([
-    supabase.from("user_progress").select("tool_slug, last_opened_at").eq("user_id", userId),
-    supabase.from("quiz_attempts").select("id", { count: "exact", head: true }).eq("user_id", userId).not("completed_at", "is", null),
-    supabase.from("user_achievements").select("achievement_slug").eq("user_id", userId),
-  ]);
-  const error = visits.error ?? quizzes.error ?? achievements.error;
-  if (error) throw new Error("Não foi possível carregar o seu progresso.");
-  return summarize(visits.data ?? [], quizzes.count ?? 0, (achievements.data ?? []).map((a) => a.achievement_slug));
+// Sem login: o progresso fica no próprio aparelho.
+const KEY = "ai360-visitas";
+
+export function parseVisits(raw: string | null): Visit[] {
+  try {
+    const data: unknown = JSON.parse(raw ?? "[]");
+    if (!Array.isArray(data)) return [];
+    return data.filter((v): v is Visit => typeof v?.tool_slug === "string" && typeof v?.last_opened_at === "string");
+  } catch {
+    return [];
+  }
+}
+
+export const addVisit = (visits: Visit[], slug: string, at: string): Visit[] =>
+  [...visits.filter((v) => v.tool_slug !== slug), { tool_slug: slug, last_opened_at: at }];
+
+export function readStoredVisits() {
+  try { return localStorage.getItem(KEY); } catch { return null; }
+}
+
+export function saveVisit(slug: string) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(addVisit(parseVisits(readStoredVisits()), slug, new Date().toISOString())));
+  } catch { /* armazenamento bloqueado: o site funciona sem salvar */ }
 }

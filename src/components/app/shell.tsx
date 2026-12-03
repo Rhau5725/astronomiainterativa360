@@ -1,11 +1,10 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { LogOut, Menu, Orbit, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Menu, Orbit, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { signOut } from "@/app/auth/actions";
 import { isActive, NAV, type NavItem } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
@@ -37,18 +36,6 @@ function SideLink({ item, collapsed, onClick }: { item: NavItem; collapsed?: boo
   );
 }
 
-function SignOutButton({ collapsed }: { collapsed?: boolean }) {
-  return (
-    <form action={signOut}>
-      <button type="submit" title={collapsed ? "Sair" : undefined}
-        className={cn("flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm text-muted hover:bg-card hover:text-text", collapsed && "justify-center")}>
-        <LogOut className="size-5 shrink-0" aria-hidden />
-        <span className={cn(collapsed && "sr-only")}>Sair</span>
-      </button>
-    </form>
-  );
-}
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(subscribe, readCollapsed, () => false);
@@ -76,7 +63,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Principal" className="flex-1 space-y-1 overflow-y-auto">
           {NAV.map((item) => <SideLink key={item.href} item={item} collapsed={collapsed} />)}
         </nav>
-        <SignOutButton collapsed={collapsed} />
       </aside>
 
       <main id="conteudo" className="min-w-0 flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-10 lg:pb-10">
@@ -105,7 +91,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Dialog.Close aria-label="Fechar" className="grid size-11 cursor-pointer place-items-center rounded-lg text-muted"><X className="size-5" /></Dialog.Close>
               </div>
               {secondary.map((item) => <SideLink key={item.href} item={item} onClick={() => setMoreOpen(false)} />)}
-              <SignOutButton />
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>

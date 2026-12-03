@@ -2,12 +2,10 @@ import { Heart } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
-import { requireAccess } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Favoritos" };
 
-export default async function Page() {
-  await requireAccess();
+export default function Page() {
   return (
     <>
       <PageHeader title="Favoritos" description="Seus itens salvos." />
