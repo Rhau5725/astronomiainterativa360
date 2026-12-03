@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 const EVENT = "ai360-store";
 export const FAVORITES = "ai360-favoritos";
 export const MARKS = "ai360-marcos";
+export const QUIZZES = "ai360-quizzes";
 
 export function parseList(raw: string | null): string[] {
   try {
@@ -20,7 +21,7 @@ function read(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 
-function write(key: string, list: string[]) {
+function write(key: string, list: unknown[]) {
   try { localStorage.setItem(key, JSON.stringify(list)); } catch { return; }
   window.dispatchEvent(new Event(EVENT));
 }
@@ -42,4 +43,14 @@ export function toggleFavorite(id: string) {
 export function mark(id: string) {
   const list = parseList(read(MARKS));
   if (!list.includes(id)) write(MARKS, [...list, id]);
+}
+
+/** Guarda as últimas 100 tentativas. */
+export function saveAttempt(attempt: object) {
+  let list: unknown[] = [];
+  try {
+    const data: unknown = JSON.parse(read(QUIZZES) ?? "[]");
+    if (Array.isArray(data)) list = data;
+  } catch { /* conteúdo inválido: recomeça */ }
+  write(QUIZZES, [...list, attempt].slice(-100));
 }

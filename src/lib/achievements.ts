@@ -19,10 +19,10 @@ export function achievements(visited: string[], marks: string[]): Achievement[] 
   ];
 }
 
-export const TRAIL: { title: string; text: string; slugs: string[] }[] = [
-  { title: "Fundamentos", text: "Movimentos da Terra, distâncias e escalas.", slugs: ["rotacao-translacao", "distancias", "comparador"] },
-  { title: "Sistema Solar", text: "Planetas, gravidade e órbitas.", slugs: ["sistema-solar", "gravidade", "orbitas"] },
-  { title: "Terra, Lua e fenômenos", text: "Estações, fases e eclipses.", slugs: ["estacoes", "fases-da-lua", "eclipses"] },
-  { title: "Estrelas e evolução", text: "Constelações e a vida das estrelas.", slugs: ["constelacoes", "evolucao-estelar"] },
-  { title: "Galáxias e Universo profundo", text: "Galáxias e buracos negros.", slugs: ["galaxias", "buracos-negros"] },
+export const TRAIL: { title: string; text: string; slugs: string[]; quizzes: string[] }[] = [
+  { title: "Fundamentos", text: "Movimentos da Terra, distâncias e escalas.", slugs: ["rotacao-translacao", "distancias", "comparador"], quizzes: ["fenomenos"] },
+  { title: "Sistema Solar", text: "Planetas, gravidade e órbitas.", slugs: ["sistema-solar", "gravidade", "orbitas"], quizzes: ["sistema-solar", "gravidade"] },
+  { title: "Terra, Lua e fenômenos", text: "Estações, fases e eclipses.", slugs: ["estacoes", "fases-da-lua", "eclipses"], quizzes: ["lua", "eclipses"] },
+  { title: "Estrelas e evolução", text: "Constelações e a vida das estrelas.", slugs: ["constelacoes", "evolucao-estelar"], quizzes: ["constelacoes", "estrelas"] },
+  { title: "Galáxias e Universo profundo", text: "Galáxias e buracos negros.", slugs: ["galaxias", "buracos-negros"], quizzes: ["galaxias", "buracos-negros"] },
 ];

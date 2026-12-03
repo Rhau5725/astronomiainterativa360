@@ -5,7 +5,7 @@ import { lunarType, moonLatitude, moonRadiusDeg, obscuration, PENUMBRA_KM, solar
 import { illumination, litPath, PHASES, phaseIndex, SYNODIC_DAYS } from "@/lib/astro/moon";
 import { existsSync } from "node:fs";
 import { achievements, TRAIL } from "@/lib/achievements";
-import { clockRate, schwarzschildKm } from "@/lib/astro/blackhole";
+import { clockRate, schwarzschildKm, tidalAtHorizon } from "@/lib/astro/blackhole";
 import { duration, LIGHT_KMS, TARGETS } from "@/lib/astro/distances";
 import { jumpHeight, weightN, WORLDS } from "@/lib/astro/gravity";
 import { circularKms, elements, escapeKms, trajectory } from "@/lib/astro/orbit";
@@ -13,6 +13,8 @@ import { daylightHours, declination, season, sunDistance } from "@/lib/astro/sea
 import { center, CONSTELLATIONS, LINES, project, STARS } from "@/lib/astro/sky";
 import { fateFor } from "@/lib/astro/stellar";
 import { moonAge } from "@/lib/astro/today";
+import { CATEGORIES } from "@/lib/quiz/questions";
+import { buildQuiz, mastered, parseAttempts } from "@/lib/quiz/quiz";
 import { TOOLS } from "@/lib/catalog";
 import { addVisit, parseVisits, summarize } from "@/lib/progress";
 
@@ -162,6 +164,8 @@ describe("estrelas e buracos negros", () => {
   it("calcula o raio de Schwarzschild e o ritmo do relógio", () => {
     expect(schwarzschildKm(10)).toBeCloseTo(29.5, 1);
     expect(clockRate(2)).toBeCloseTo(Math.SQRT1_2);
+    expect(tidalAtHorizon(10) / 9.8).toBeGreaterThan(1e7);
+    expect(tidalAtHorizon(4.3e6)).toBeLessThan(0.01);
   });
 });
 
@@ -178,5 +182,27 @@ describe("céu", () => {
 describe("Lua de hoje", () => {
   it("coincide com Lua Cheia conhecida (13/01/2025) com folga de um dia", () => {
     expect(Math.abs(moonAge(Date.UTC(2025, 0, 13, 22, 27)) - 14.77)).toBeLessThan(1);
+  });
+});
+
+describe("quizzes", () => {
+  const rows = CATEGORIES.flatMap((c) => c.rows);
+  it("tem ao menos 100 perguntas sem repetição, com 4 opções distintas", () => {
+    expect(rows.length).toBeGreaterThanOrEqual(100);
+    expect(new Set(rows.map((r) => r[1])).size).toBe(rows.length);
+    for (const r of rows) expect(new Set(r.slice(2, 6)).size, r[1]).toBe(4);
+    for (const c of CATEGORIES) for (const level of [1, 2, 3]) expect(c.rows.filter((r) => r[0] === level), c.id).toHaveLength(4);
+  });
+  it("embaralha sem perder a resposta certa", () => {
+    for (const q of buildQuiz("lua", 0)) expect(q.options).toContain(q.answer);
+    expect(buildQuiz("lua", 2)).toHaveLength(4);
+  });
+  it("conta cada acerto uma vez e ignora dados inválidos", () => {
+    const a = { cat: "lua", level: 1 as const, score: 1, total: 4, correct: ["lua-0"], at: "x" };
+    expect(mastered([a, a], "lua")).toBe(1);
+    expect(parseAttempts('[1,{"cat":"lua"}]')).toEqual([]);
+  });
+  it("a trilha aponta para categorias existentes", () => {
+    for (const id of TRAIL.flatMap((l) => l.quizzes)) expect(CATEGORIES.some((c) => c.id === id), id).toBe(true);
   });
 });

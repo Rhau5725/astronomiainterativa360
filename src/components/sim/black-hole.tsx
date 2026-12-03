@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { clockRate, HOLES, schwarzschildKm } from "@/lib/astro/blackhole";
+import { clockRate, hawkingKelvin, HOLES, schwarzschildKm, tidalAtHorizon } from "@/lib/astro/blackhole";
 import { AU_KM } from "@/lib/astro/bodies";
 import { num, scientific, sig } from "@/lib/astro/format";
+import { Lens } from "./lens";
 import { Chips, Facts, Panel, Slider, Sources } from "./ui";
 
 const PARTS = {
@@ -42,6 +46,23 @@ function Picture({ part, jets }: { part: Part; jets: boolean }) {
   );
 }
 
+const HISTORY = [
+  ["1915", "Einstein publica a Relatividade Geral."],
+  ["1916", "Karl Schwarzschild encontra a solução que descreve um buraco negro sem rotação."],
+  ["Anos 1970", "Cygnus X-1 se firma como forte candidato a buraco negro."],
+  ["2015", "O LIGO detecta ondas gravitacionais da fusão de dois buracos negros (anúncio em 2016)."],
+  ["2019", "O Event Horizon Telescope divulga a primeira imagem da sombra de um buraco negro, M87*."],
+  ["2020", "Nobel de Física para Penrose, Genzel e Ghez por pesquisas sobre buracos negros."],
+  ["2022", "Divulgada a imagem de Sagittarius A*, no centro da Via Láctea."],
+];
+
+const MYTHS = [
+  ["“Buraco negro suga tudo ao redor.”", "Longe dele, a gravidade é igual à de qualquer corpo com a mesma massa. É possível orbitá-lo."],
+  ["“O Sol vai virar um buraco negro.”", "Não. Ele não tem massa para isso: deve terminar como anã branca."],
+  ["“É um buraco, um túnel no espaço.”", "É uma região com muita massa concentrada. Túneis para outros lugares são só hipótese teórica ou ficção."],
+  ["“Não dá para saber que existem.”", "Eles são detectados pelo movimento de estrelas, por raios X do gás quente, por ondas gravitacionais e por imagens de rádio."],
+];
+
 const size = (km: number) => (km < 1e6 ? `${sig(km, 3)} km` : km < AU_KM ? `${sig(km / 1e6, 3)} milhões de km` : `${sig(km / AU_KM, 3)} UA`);
 
 export function BlackHole() {
@@ -54,6 +75,12 @@ export function BlackHole() {
 
   return (
     <div className="space-y-4">
+      <Panel title="Veja a gravidade curvar a luz">
+        <Lens />
+        <p className="text-sm text-muted">O arco acima e abaixo da sombra é a parte de trás do disco, que a luz contorna. Um lado brilha mais porque ali o gás vem na nossa direção. Compare com “Sem (luz reta)”.</p>
+      </Panel>
+
+      <h2 className="pt-2 text-lg font-semibold">Anatomia</h2>
       <Card>
         <Picture part={part} jets={jets === "sim"} />
         <p className="mt-2 text-center text-xs text-muted">Ilustração. Não é uma simulação relativística nem está em escala.</p>
@@ -85,12 +112,53 @@ export function BlackHole() {
         <p className="text-sm text-muted">Calculado para um buraco negro sem rotação, com o relógio parado no lugar (o que exigiria foguetes muito potentes).</p>
       </Panel>
 
+      <Panel title="E se você caísse nele?">
+        <p className="text-sm text-muted">Usa a massa escolhida acima. A gravidade puxa seus pés mais que sua cabeça: é a força de maré.</p>
+        <Facts items={[
+          ["Esticamento no horizonte", tidalAtHorizon(mass) / 9.8 >= 0.01 ? `${sig(tidalAtHorizon(mass) / 9.8, 2)} × a gravidade da Terra` : "imperceptível"],
+          ["O que acontece", tidalAtHorizon(mass) / 9.8 > 10 ? "Despedaçado antes de chegar" : tidalAtHorizon(mass) / 9.8 > 0.5 ? "Muito esticado" : "Cruzaria o horizonte inteiro"],
+          ["Temperatura de Hawking (teórica)", `${scientific(hawkingKelvin(mass))} K`],
+        ]} />
+        <p className="text-sm text-muted">O esticamento é uma estimativa para 2 metros de altura. Mesmo cruzando o horizonte inteiro, não haveria volta. Para quem olha de longe, você pareceria cada vez mais lento e avermelhado, até sumir.</p>
+      </Panel>
+
+      <Panel title="E se estes corpos virassem buracos negros?">
+        <Facts items={[
+          ["Terra (raio do horizonte)", `${num(schwarzschildKm(3.003e-6) * 1e6, 1)} mm`],
+          ["Júpiter", `${num(schwarzschildKm(9.55e-4) * 1000, 1)} m`],
+          ["Sol", `${num(schwarzschildKm(1), 2)} km`],
+        ]} />
+        <p className="text-sm text-muted">É só um exercício de cálculo: nenhum deles tem como virar buraco negro.</p>
+      </Panel>
+
+      <Panel title="Imagem real: Sagittarius A*">
+        <Image src="/galaxias/sgr-a.webp" alt="Anel alaranjado ao redor de uma sombra escura, observado em ondas de rádio" width={700} height={700} unoptimized className="mx-auto h-auto w-full max-w-sm rounded-xl" />
+        <p className="text-sm text-muted">Observação em ondas de rádio, com cores atribuídas. Crédito: EHT Collaboration (CC BY 4.0), redimensionada.</p>
+      </Panel>
+
+      <Panel title="Linha do tempo">
+        <ol className="space-y-3 border-l border-line pl-4">
+          {HISTORY.map(([year, text]) => <li key={year}><strong className="text-primary-2">{year}</strong><p className="text-sm text-muted">{text}</p></li>)}
+        </ol>
+      </Panel>
+
+      <Panel title="Mitos e verdades">
+        {MYTHS.map(([myth, truth]) => (
+          <details key={myth} className="rounded-xl border border-line px-3">
+            <summary className="min-h-12 cursor-pointer py-3 font-semibold">{myth}</summary>
+            <p className="pb-3 text-sm text-muted">{truth}</p>
+          </details>
+        ))}
+      </Panel>
+
+      <Button asChild className="w-full"><Link href="/desafios#buracos-negros">Testar o que aprendi (quiz de buracos negros)</Link></Button>
+
       <Panel title="Estelar e supermassivo">
         <p className="text-muted"><strong className="text-text">Estelares</strong> surgem do colapso de estrelas muito massivas. <strong className="text-text">Supermassivos</strong> têm de milhões a bilhões de massas solares e ficam no centro de grandes galáxias; como cresceram tanto ainda é tema de pesquisa. Um buraco negro não “suga tudo”: longe dele, sua gravidade age como a de qualquer objeto de mesma massa.</p>
       </Panel>
 
       <Sources
-        notes={["Fórmulas para buraco negro sem rotação e sem carga (Schwarzschild). Buracos negros reais giram.", "Massas dos exemplos são estimativas publicadas."]}
+        notes={["A visão em tempo real ignora a rotação do buraco negro e simplifica a emissão do disco.", "Fórmulas para buraco negro sem rotação e sem carga (Schwarzschild). Buracos negros reais giram.", "Massas dos exemplos são estimativas publicadas."]}
         links={[["NASA Science — Black Holes", "https://science.nasa.gov/universe/black-holes/"], ["Event Horizon Telescope", "https://eventhorizontelescope.org/"]]}
       />
     </div>

@@ -12,14 +12,19 @@ import { num } from "@/lib/astro/format";
 import { illumination, phaseIndex, PHASES } from "@/lib/astro/moon";
 import { daysUntil, moonAge } from "@/lib/astro/today";
 import { parseVisits, summarize, VISITS } from "@/lib/progress";
-import { FAVORITES, MARKS, parseList, useRaw } from "@/lib/store";
+import { CATEGORIES } from "@/lib/quiz/questions";
+import { parseAttempts } from "@/lib/quiz/quiz";
+import { FAVORITES, MARKS, parseList, QUIZZES, useRaw } from "@/lib/store";
 
 export function useProgress() {
   const visits = parseVisits(useRaw(VISITS));
   const marks = parseList(useRaw(MARKS));
   const favorites = parseList(useRaw(FAVORITES));
   const progress = summarize(visits, marks);
-  return { ...progress, favorites, list: achievements(progress.explored, marks) };
+  const attempts = parseAttempts(useRaw(QUIZZES));
+  const answered = attempts.reduce((sum, a) => sum + a.total, 0);
+  const accuracy = answered ? Math.round((attempts.reduce((sum, a) => sum + a.score, 0) / answered) * 100) : null;
+  return { ...progress, favorites, attempts, accuracy, list: achievements(progress.explored, marks) };
 }
 
 const href = (t: Tool) => `/${t.section}/${t.slug}`;
@@ -45,13 +50,13 @@ function Ring({ percent }: { percent: number }) {
 }
 
 export function Hero() {
-  const { percent, explored, lastTool, lastHref, unlocked, favorites, list } = useProgress();
+  const { percent, explored, lastTool, lastHref, unlocked, favorites, list, attempts, accuracy } = useProgress();
   const next = TRAIL.flatMap((l) => l.slugs).find((s) => !explored.includes(s));
   const stats = [
     ["Ferramentas exploradas", `${explored.length} de ${TOOLS.length}`],
     ["Conquistas", `${unlocked} de ${list.length}`],
     ["Favoritos", String(favorites.length)],
-    ["Quizzes concluídos", "0 · em breve"],
+    ["Quizzes concluídos", accuracy === null ? "0" : `${attempts.length} · ${accuracy}% de acerto`],
   ];
   return (
     <section aria-label="Seu resumo" className="space-y-3">
@@ -127,6 +132,11 @@ export function Trail() {
                   </li>
                 ))}
               </ul>
+              <p className="text-sm text-muted">Desafios:{" "}
+                {level.quizzes.map((id) => (
+                  <Link key={id} href={`/desafios#${id}`} className="mr-3 inline-block py-2 underline underline-offset-4">{CATEGORIES.find((c) => c.id === id)!.name}</Link>
+                ))}
+              </p>
             </Card>
           </li>
         );
